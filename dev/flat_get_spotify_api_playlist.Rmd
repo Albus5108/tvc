@@ -408,10 +408,8 @@ get_spotify_api_triad_playlists <- function(songs = NULL){
   test_duplicated_entries <- songs |>
     dplyr::group_by(triad, playlist, ISRC, Artist) |>
     dplyr::filter(dplyr::n() > 1L) |>
-    dplyr::summarise(
-      n = dplyr::n(),
-      Song = head(Song, 1L)
-    )
+    dplyr::slice_head(n = 1L) |> 
+    dplyr::ungroup()
   attempt::stop_if(
     nrow(test_duplicated_entries) > 0L,
     msg = glue::glue("Playlist {test_duplicated_entries$triad}: Duplicated Song \"{test_duplicated_entries$Song}\" by {test_duplicated_entries$Artist}")
