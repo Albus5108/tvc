@@ -14,6 +14,55 @@ library(testthat)
 pkgload::load_all(export_all = FALSE)
 ```
 
+# mutate_tvc_group
+    
+```{r development-mutate_tvc_group}
+# You can prepare the code of the mutate_tvc_group() function here
+```
+  
+```{r function-mutate_tvc_group}
+#' Identify songs featuring TVC
+#' 
+#' Label songs
+#' 
+#' @param .data a tibble
+#' @param triadType a character vector
+#'
+#' @return \code{mutate_tvc_group} returns \code{.data} with an additional column \code{Group}
+#' 
+#' @noRd
+mutate_tvc_group <- function(.data, triadType = "1 7"){
+  tvc_groups <- .data |> 
+    dplyr::group_by(ISRC) |> 
+    dplyr::summarise(
+      Group = dplyr::case_when(
+        all(is.na(triad)) ~ NA,
+        any(triad %in% triadType) ~ "TVC",
+        TRUE ~ "no TVC"
+      )
+    )
+  .data <- .data |>
+    dplyr::left_join(tvc_groups,
+                     by = dplyr::join_by(ISRC))
+  return(.data)
+}
+```
+  
+```{r example-mutate_tvc_group}
+mutate_tvc_group(
+  tibble::tibble(
+    ISRC = c("A", "A", "B"),
+    triad = c("1 7", "2 5", "1 4")
+  )
+)
+```
+  
+```{r tests-mutate_tvc_group}
+test_that("mutate_tvc_group works", {
+  expect_true(inherits(mutate_tvc_group, "function")) 
+})
+```
+
 # build_network_artist
     
 ```{r development-build_network_artist}
@@ -53,24 +102,16 @@ build_network_artist <- function(song_credits, triads){
   triadists <- filter_triadist(song_credits = song_credits, triads = triads)
   # triadists |> 
   #   dplyr::filter(Artist == "John McCurry")
-  tvc_groups <- song_credits |> 
-    dplyr::group_by(ISRC) |> 
-    dplyr::summarise(
-      Group = dplyr::case_when(
-        all(is.na(triad)) ~ NA,
-        any(triad %in% "1 7") ~ "TVC",
-        TRUE ~ "no TVC")
-    )
-  data <- song_credits |> 
-    dplyr::filter(name %in% triadists[["Artist"]]) |> 
+  data <- song_credits |>
+    ## Add Group "TVC"/"noTVC"
+    mutate_tvc_group() |>
+    dplyr::filter(name %in% triadists[["Artist"]]) |>
     ## Final Formatting
-    dplyr::select(c(ISRC, name, role, Album_Year, Album_Date)) |> 
+    dplyr::select(ISRC, name, role, Album_Year, Album_Date, Group) |>
     dplyr::distinct(ISRC, name, .keep_all = TRUE) |>
-    dplyr::rename(Artist = name) |> 
+    dplyr::rename(Artist = name) |>
     dplyr::left_join(dplyr::distinct(triadists, Artist, Year_First_Artist, Date_First_Artist),
-                     by = dplyr::join_by(Artist)) |> 
-    dplyr::left_join(tvc_groups,
-                     by = dplyr::join_by(ISRC))
+                     by = dplyr::join_by(Artist))
   
   data <- data |> 
     ## Collapse Artists who shared everything together (exemple: Orlando - Dalida)
