@@ -6,8 +6,9 @@
 \usage{
 triad_nbda(
   triads,
+  songs,
   song_credits,
-  triadists,
+  triadists = filter_triadist(song_credits = song_credits, triads = triads),
   floating_songs,
   missing_song_credits,
   year_range = c(1973, 1985),
@@ -41,12 +42,13 @@ This function fits a Bayesian STbayes model
 and may require several minutes to run.
 }
 \examples{
-year_range <- c(1973, 1985)
+year_range <- c(1971, 1985)
 min_tvc_songs_triadist <- 5L
 results_nbda <- triad_nbda(
   triads,
+  songs,
   song_credits,
-  triadists,
+  triadists = filter_triadist(song_credits = song_credits, triads = triads),
   floating_songs,
   missing_song_credits,
   year_range = year_range,

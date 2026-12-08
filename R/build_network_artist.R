@@ -34,24 +34,16 @@ build_network_artist <- function(song_credits, triads){
   triadists <- filter_triadist(song_credits = song_credits, triads = triads)
   # triadists |> 
   #   dplyr::filter(Artist == "John McCurry")
-  tvc_groups <- song_credits |> 
-    dplyr::group_by(ISRC) |> 
-    dplyr::summarise(
-      Group = dplyr::case_when(
-        all(is.na(triad)) ~ NA,
-        any(triad %in% "1 7") ~ "TVC",
-        TRUE ~ "no TVC")
-    )
-  data <- song_credits |> 
-    dplyr::filter(name %in% triadists[["Artist"]]) |> 
+  data <- song_credits |>
+    ## Add Group "TVC"/"noTVC"
+    mutate_tvc_group() |>
+    dplyr::filter(name %in% triadists[["Artist"]]) |>
     ## Final Formatting
-    dplyr::select(c(ISRC, name, role, Album_Year, Album_Date)) |> 
+    dplyr::select(ISRC, name, role, Album_Year, Album_Date, Group) |>
     dplyr::distinct(ISRC, name, .keep_all = TRUE) |>
-    dplyr::rename(Artist = name) |> 
+    dplyr::rename(Artist = name) |>
     dplyr::left_join(dplyr::distinct(triadists, Artist, Year_First_Artist, Date_First_Artist),
-                     by = dplyr::join_by(Artist)) |> 
-    dplyr::left_join(tvc_groups,
-                     by = dplyr::join_by(ISRC))
+                     by = dplyr::join_by(Artist))
   
   data <- data |> 
     ## Collapse Artists who shared everything together (exemple: Orlando - Dalida)

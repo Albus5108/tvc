@@ -23,6 +23,21 @@ library(tvc)
 
 
 
+# mutate_tvc_group
+    
+  
+  
+```{r example-mutate_tvc_group}
+mutate_tvc_group(
+  tibble::tibble(
+    ISRC = c("A", "A", "B"),
+    triad = c("1 7", "2 5", "1 4")
+  )
+)
+```
+
+  
+
 # build_network_artist
     
   

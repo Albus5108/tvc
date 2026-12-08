@@ -17,12 +17,13 @@
 #' @export
 #'
 #' @examples
-#' year_range <- c(1973, 1985)
+#' year_range <- c(1971, 1985)
 #' min_tvc_songs_triadist <- 5L
 #' results_nbda <- triad_nbda(
 #'   triads,
+#'   songs,
 #'   song_credits,
-#'   triadists,
+#'   triadists = filter_triadist(song_credits = song_credits, triads = triads),
 #'   floating_songs,
 #'   missing_song_credits,
 #'   year_range = year_range,
@@ -51,8 +52,9 @@
 #' )
 triad_nbda <- function(
   triads,
+  songs,
   song_credits,
-  triadists,
+  triadists = filter_triadist(song_credits = song_credits, triads = triads),
   floating_songs,
   missing_song_credits,
   year_range = c(1973, 1985),
@@ -66,6 +68,28 @@ triad_nbda <- function(
   ## Artists that had a long career before our first record of them
   ## And played their first registered TVC more than 2 years after our first record of them
   ## And would nonetheless be considered as not knowing TVC at t0
+  props_year <- triads |> 
+    dplyr::left_join(
+      dplyr::distinct(songs, ISRC, Album_Year),
+      by = dplyr::join_by(ISRC)
+    ) |>
+    ## Add Group "TVC"/"noTVC"
+    mutate_tvc_group() |> 
+    dplyr::distinct(Album_Year, ISRC, Group) |> 
+    dplyr::group_by(Album_Year) |> 
+    dplyr::summarise(
+      Prop_TVC_year = sum(Group == "TVC") / dplyr::n()
+    )
+  # props |> dplyr::filter(Album_Year > 1960) |> plot()
+  props_triadist <- song_credits |>
+    ## Add Group "TVC"/"noTVC"
+    mutate_tvc_group() |>
+    dplyr::distinct(name, ISRC, Group) |> 
+    dplyr::group_by(name) |> 
+    dplyr::summarise(
+      Prop_TVC_artist = sum(Group == "TVC") / dplyr::n()
+    )
+    
   unknown_artists <- floating_songs |> 
     dplyr::inner_join(
       dplyr::distinct(triadists, Artist, Year_First_Artist, Date_First_Artist),
@@ -75,12 +99,32 @@ triad_nbda <- function(
     dplyr::group_by(name, Song) |> 
     dplyr::arrange(name, Song, Album_Year) |>
     dplyr::slice_head(n = 1L) |> 
+    ## To compute the Expected value of number of TVC played before
+    dplyr::left_join(
+      props_year,
+      by = dplyr::join_by(Album_Year)
+    ) |> 
+    dplyr::left_join(
+      props_triadist,
+      by = dplyr::join_by(name)
+    ) |>
+    dplyr::mutate(Prop_TVC = Prop_TVC_year * Prop_TVC_artist) |>
+    ## Expected number TVC 
     dplyr::group_by(name, Year_First_Artist, Date_First_Artist) |> 
-    dplyr::summarise(Nb_Prior_Songs_Unknown = sum(Date_First_Artist > Album_Date),
-                     Career_Start = min(Album_Year),
-                     .groups = "drop") |> 
+    dplyr::summarise(
+      Nb_Prior_Songs_Unknown = sum(Prop_TVC[Album_Date < Date_First_Artist]),
+      Nb_Prior_Songs_Unknown_old = sum(Album_Date < Date_First_Artist),
+      Career_Start = min(Album_Year),
+      .groups = "drop"
+    ) |> 
     dplyr::arrange(dplyr::desc(Nb_Prior_Songs_Unknown)) |>
-    dplyr::filter(Nb_Prior_Songs_Unknown > 40 & Year_First_Artist - Career_Start >= 2 & Year_First_Artist >= year_range[1]) |>
+    # dplyr::filter(name %in% c("Robbie Buchanan", "Steve Lukather", "Jerry Hey")) |>
+    dplyr::filter(
+      Nb_Prior_Songs_Unknown > 7,
+      Year_First_Artist - Career_Start >= 2,
+      Year_First_Artist >= year_range[1]
+    ) |>
+    dplyr::arrange(name) |>
     dplyr::pull(name)
   
   ltmp <- build_network_artist(
@@ -96,8 +140,35 @@ triad_nbda <- function(
   # edges <- ltmp[["edges"]] # not used
   rm(ltmp)
   
-  #### Format Data ####
+  ## Massive TVC user without back story
+  unknown_massive_artists <- dplyr::filter(
+        dplyr::distinct(byArtists, Artist, Nb_Songs),
+        Nb_Songs >= min_tvc_songs_triadist
+      ) |>
+    dplyr::filter(Artist %in% unknown_artists) |> 
+    dplyr::pull(Artist)
+  if(length(unknown_massive_artists) > 0L) {
+    cli::cli_warn(
+      c(
+        "!" = "These {length(unknown_massive_artists)} triadists will be ignored, try listening to their early work:",
+        ">" = "{unknown_massive_artists}, "
+      )
+    )
+  }
+  # floating_songs |>
+  #   # dplyr::filter(name == "Robbie Buchanan") |>
+  #   dplyr::filter(name == "Steve Lukather") |>
+  #   # dplyr::filter(name == "Jerry Hey") |>
+  #   dplyr::inner_join(
+  #     dplyr::distinct(triadists, Artist, Year_First_Artist, Date_First_Artist),
+  #     by = dplyr::join_by(name == Artist)
+  #   ) |>
+  #   dplyr::arrange(Album_Year) |>
+  #   dplyr::filter(Album_Date < Date_First_Artist) |>
+  #   View()
+  # ## End Search
   
+  #### Format Data ####
   
   t0 <- max(min(byArtists[["Year_First_Artist"]]), min(all_edges_that_matter[["Album_Year"]], na.rm = TRUE), year_range[1])
   t0 <- t0 * subdiv
