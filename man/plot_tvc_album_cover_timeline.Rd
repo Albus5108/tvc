@@ -7,7 +7,9 @@
 plot_tvc_album_cover_timeline(
   songs,
   search_discogs4Final,
-  year_range = c(1974, 2003)
+  year_range = c(1974, 2003),
+  artist = NULL,
+  song_credits = NULL
 )
 }
 \arguments{

@@ -23,6 +23,7 @@ Imports:
     jpeg,
     jsonlite,
     lubridate,
+    magick,
     magrittr,
     posterior,
     purrr,

@@ -21,7 +21,23 @@
 #' plot_tvc_album_cover_timeline(songs, search_discogs4Final, year_range = c(1974, 2003))
 #'
 #' tvc_songs_search <- plot_tvc_album_cover_timeline(songs, search_discogs4Final, year_range = c(1964, 2025))
-plot_tvc_album_cover_timeline <- function(songs, search_discogs4Final, year_range = c(1974, 2003)) {
+plot_tvc_album_cover_timeline <- function(
+    songs,
+    search_discogs4Final,
+    year_range = c(1974, 2003),
+    artist = NULL,
+    song_credits = NULL
+) {
+  if(!is.null(artist) && !is.null(song_credits)) {
+    ## Keep in color albums covers that relates to provided artist(s)
+    isrc_in_color <- song_credits |> 
+      dplyr::filter(name %in% artist) |> 
+      dplyr::distinct(ISRC) |> 
+      dplyr::pull(ISRC)
+  } else {
+    isrc_in_color <- unique(songs$ISRC)
+  }
+  
   tvc_albums <- songs |> 
     dplyr::filter(ISRC != "USAR49914012") |> #  Artist == "Glenn Medeiros"
     dplyr::rename(Album_Name = item.album.name) |> 
@@ -33,9 +49,14 @@ plot_tvc_album_cover_timeline <- function(songs, search_discogs4Final, year_rang
     ## Keep first artist
     dplyr::distinct(ISRC, .keep_all = TRUE) |> 
     dplyr::filter(dplyr::between(Album_Year, year_range[1L], year_range[2L])) |>
+    ## Add color / B&W boolean
+    dplyr::mutate(
+      In_Color = ISRC %in% isrc_in_color
+    ) |>
     dplyr::group_by(Artist, Album_Year, Album_Name) |> 
     dplyr::summarise(#main_release_id = list(unique(main_release_id)),
       Nb_Song_TVC = length(unique(ISRC)) + as.integer(any(Affirmation %in% c("Glorieuse", "Matraquée"))),
+      In_Color = any(In_Color),
       .groups = "drop") |> 
     dplyr::group_by(Album_Year) |> 
     dplyr::arrange(dplyr::desc(Nb_Song_TVC)) |> 
@@ -181,13 +202,19 @@ plot_tvc_album_cover_timeline <- function(songs, search_discogs4Final, year_rang
   
   dpi <- 1200
   
-  png(glue::glue("../{format(Sys.Date(), format = '%Y%m%d')}-TVC-album-cover-timeline-{year_range[1L]}-{year_range[2L]}.png"),
+  png(glue::glue("../{format(Sys.Date(), format = '%Y%m%d')}-TVC-album-cover-timeline-{year_range[1L]}-{year_range[2L]}{paste(gsub(' ', '-', artist), collapse = '-')}.png"),
       width = dpi * (ceiling(year_range[2L]/2)*2 - year_range[1L])/(10 + 1.2), height = dpi)
   plot(x = c(year_range[1L], ceiling(year_range[2L]/2)*2), y = c(-5, 5), ty="n", xlab = "", ylab = "", frame.plot = FALSE, yaxt = "n")
   
   for(i in seq_len(nrow(tvc_covers))) {
     # img <- png::readPNG(source = z)
-    img <- jpeg::readJPEG(source = tvc_covers[["destfile"]][i])
+    # img <- jpeg::readJPEG(source = tvc_covers[["destfile"]][i]) ## incompatible with magick transformation
+    img <- magick::image_read(path = tvc_covers[["destfile"]][i])
+    if(!tvc_covers[["In_Color"]][i]) {
+      ## Turn colored cover into black&white image
+      img <- img |>
+        magick::image_quantize(colorspace = 'gray')
+    }
     # grid::grid.raster(image = img, x = 1 , y = 2, width = .9)
     rasterImage(
       img,
