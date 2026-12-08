@@ -128,6 +128,7 @@ fusen::add_flat_template(template = "add", flat_name = "triad_coverage")
 fusen::add_flat_template(template = "add", flat_name = "discogs")
 fusen::add_flat_template(template = "add", flat_name = "triad_nbda")
 fusen::add_flat_template(template = "add", flat_name = "plot_tvc_album_cover_timeline")
+fusen::add_flat_template(template = "add", flat_name = "top_triadist")
 
 # perspective : article md, fonction set_config, blacK/white palette, correct world population before 1950, declarer font color, plus grand utiliseur / premiers utilisateur d'une triade
 # https://nikkimiller.space/2025/02/09/how-much-music-is-released-every-year/

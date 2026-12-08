@@ -1,0 +1,136 @@
+---
+title: "flat_top_triadist.Rmd empty"
+output: html_document
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r development, include=FALSE}
+library(testthat)
+```
+
+```{r development-load}
+# Load already included functions if relevant
+pkgload::load_all(export_all = FALSE)
+```
+
+# top_triadist
+
+```{r development-top_triadist}
+# Prepare the code of your function here
+```
+
+```{r function-top_triadist}
+#' Top Triadists Ever
+#'
+#' @inheritParams filter_triadist song_credits triads
+#' @return \code{top_triadist} returns a tibble
+#' @export
+#'
+#' @examples
+top_triadist <- function(song_credits, triads) {
+  filter_triadist(song_credits = song_credits, triads = triads) |>
+    dplyr::distinct(Artist, Nb_Songs_Artist) |>
+    dplyr::arrange(dplyr::desc(Nb_Songs_Artist), Artist)
+}
+```
+
+```{r examples-top_triadist}
+top_triadist(song_credits = song_credits, triads = triads)
+```
+
+```{r tests-top_triadist}
+test_that("top_triadist works", {
+  expect_true(inherits(top_triadist, "function"))
+})
+```
+
+# plot_top_triadist
+    
+```{r development-plot_top_triadist}
+# You can prepare the code of the plot_top_triadist() function here
+```
+  
+```{r function-plot_top_triadist}
+#' Plot Top Triadist
+#' 
+#' @inheritParams filter_triadist song_credits triads
+#' 
+#' @return \code{plot_top_triadist} returns a plot
+#' 
+#' @export
+plot_top_triadist <- function(song_credits, triads){
+  top_triadist(song_credits = song_credits, triads = triads) |>
+    dplyr::slice_head(n = 10L) |>
+    dplyr::inner_join(
+      ## Number of tracks logged
+      y = {
+        song_credits |> 
+          dplyr::group_by(name) |>
+          dplyr::summarise(Nb_Songs = length(unique(ISRC))) |> 
+          dplyr::rename(
+            Artist = name,
+            Total_Songs = Nb_Songs
+          )
+      },
+      by = dplyr::join_by(Artist)
+    ) |>
+    dplyr::mutate(
+      Nb_Songs_Artist_Others = Total_Songs - Nb_Songs_Artist
+    ) |>
+    tidyr::pivot_longer(cols = dplyr::contains("Nb_Songs_Artist"), names_to = "Group", values_to = "Nb_Songs_Artist") |>
+    dplyr::mutate(
+      Group = dplyr::if_else(
+        Group == "Nb_Songs_Artist",
+        "TVC",
+        "no TVC"
+      ),
+      label = dplyr::if_else(
+        Group == "TVC",
+        Nb_Songs_Artist,
+        NA_integer_
+      )
+    ) |>
+    dplyr::mutate(
+      Artist = gsub(" ", "\n", Artist),
+      Artist = factor(
+        Artist,
+        ordered = TRUE,
+        levels = unique(Artist)
+      )
+    ) |>
+    ggplot2::ggplot() +
+    ggplot2::aes(
+      Artist,
+      y = Nb_Songs_Artist,
+      fill = Group,
+      label = label
+    ) +
+    ggplot2::labs(
+      x = "",
+      y = "Songs with TVC they played on"
+    ) +
+    ggplot2::geom_col() +
+    ggplot2::geom_text(nudge_y = 4L) +
+    ggplot2::theme_bw() +
+    scale_fill_tvc_d(direction = -1L) 
+}
+```
+  
+```{r example-plot_top_triadist}
+plot_top_triadist(song_credits = song_credits, triads = triads)
+```
+  
+```{r tests-plot_top_triadist}
+test_that("plot_top_triadist works", {
+  expect_true(inherits(plot_top_triadist, "function")) 
+})
+```
+  
+
+```{r development-inflate, eval=FALSE}
+# Run but keep eval=FALSE to avoid infinite loop
+# Execute in the console directly
+fusen::inflate(flat_file = "dev/flat_top_triadist.Rmd", vignette_name = "Top Triadists", check = FALSE)
+```
+
