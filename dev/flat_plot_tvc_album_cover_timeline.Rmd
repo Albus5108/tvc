@@ -193,7 +193,19 @@ plot_tvc_album_cover_timeline <- function(
     dplyr::ungroup()
   
   # tvc_covers
-  attempt::stop_if_any(duplicated(tvc_covers[["basename"]]))
+  if(any(duplicated(tvc_covers[["basename"]]))){
+    cli::cli_abort(message = c(
+      "!" = "Duplicated image basename:",
+      ">" = {
+        tvc_covers |>
+          dplyr::group_by(basename) |>
+          dplyr::filter(dplyr::n() > 1L) |>
+          dplyr::pull(Album_Name) |>
+          paste(collapse = ', ')
+      }
+    )
+    )
+  }
   # tvc_covers |> dplyr::group_by(basename) |> dplyr::filter(dplyr::n() > 1)
   # plot(tvc_covers$width, tvc_covers$height)
   # tvc_covers |> 

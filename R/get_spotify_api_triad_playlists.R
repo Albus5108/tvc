@@ -66,6 +66,7 @@ get_spotify_api_triad_playlists <- function(songs = NULL){
   
   ## Test Duplicates
   test_duplicated_entries <- songs |>
+    dplyr::filter(!is.na(ISRC)) |>
     dplyr::group_by(triad, playlist, ISRC, Artist) |>
     dplyr::filter(dplyr::n() > 1L) |>
     dplyr::slice_head(n = 1L) |> 
