@@ -6,6 +6,7 @@
 #' @param songs a tibble of songs
 #' @param search_discogs4Final results from Discogs research, with extra columns Artist, Album Name and Album Year
 #' @param year_range a numeric vector of length 2 corresponding to the range for the timeline.
+#' @param .keep_all a boolean to specify if all album covers should be kept (the default) or just those related to the artist
 #'
 #' @return \code{plot_tvc_album_cover_timeline} returns a tibble of album without proper album covers
 #' @export
@@ -26,7 +27,8 @@ plot_tvc_album_cover_timeline <- function(
     search_discogs4Final,
     year_range = c(1974, 2003),
     artist = NULL,
-    song_credits = NULL
+    song_credits = NULL,
+    .keep_all = TRUE
 ) {
   if(!is.null(artist) && !is.null(song_credits)) {
     ## Keep in color albums covers that relates to provided artist(s)
@@ -53,6 +55,7 @@ plot_tvc_album_cover_timeline <- function(
     dplyr::mutate(
       In_Color = ISRC %in% isrc_in_color
     ) |>
+    dplyr::filter(.keep_all | In_Color) |>
     dplyr::group_by(Artist, Album_Year, Album_Name) |> 
     dplyr::summarise(#main_release_id = list(unique(main_release_id)),
       Nb_Song_TVC = length(unique(ISRC)) + as.integer(any(Affirmation %in% c("Glorieuse", "Matraquée"))),
@@ -104,7 +107,11 @@ plot_tvc_album_cover_timeline <- function(
     dplyr::filter(type == "primary" | all(type == "secondary")) |> 
     dplyr::ungroup() |> 
     dplyr::mutate(
-      basename = paste0(Album_Year, "-", gsub(" ", "_", Artist), "-", basename(uri)),
+      basename = paste0(
+        Album_Year, "-",
+        gsub('"', "", gsub(" ", "_", Artist), fixed = TRUE), "-",
+        basename(uri)
+      ),
       destfile = file.path(destpath, basename)
     ) |> 
     dplyr::filter(!basename %in% trash_files) |> 

@@ -9,7 +9,8 @@ plot_tvc_album_cover_timeline(
   search_discogs4Final,
   year_range = c(1974, 2003),
   artist = NULL,
-  song_credits = NULL
+  song_credits = NULL,
+  .keep_all = TRUE
 )
 }
 \arguments{
@@ -18,6 +19,8 @@ plot_tvc_album_cover_timeline(
 \item{search_discogs4Final}{results from Discogs research, with extra columns Artist, Album Name and Album Year}
 
 \item{year_range}{a numeric vector of length 2 corresponding to the range for the timeline.}
+
+\item{.keep_all}{a boolean to specify if all album covers should be kept (the default) or just those related to the artist}
 }
 \value{
 \code{plot_tvc_album_cover_timeline} returns a tibble of album without proper album covers
