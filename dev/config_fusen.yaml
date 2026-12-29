@@ -178,8 +178,10 @@ flat_plot_tvc_network_artist.Rmd:
   state: active
   R:
   - R/build_network_artist.R
+  - R/mutate_tvc_group.R
   - R/plot_tvc_network_artist.R
   tests:
+  - tests/testthat/test-mutate_tvc_group.R
   - tests/testthat/test-build_network_artist.R
   - tests/testthat/test-plot_tvc_network_artist.R
   vignettes: vignettes/plot-artist-network.Rmd
@@ -249,6 +251,25 @@ flat_scale_palette_triad.Rmd:
   inflate:
     flat_file: dev/flat_scale_palette_triad.Rmd
     vignette_name: Custom Colour Palette
+    open_vignette: true
+    check: false
+    document: true
+    overwrite: ask
+    clean: ask
+    codecov: false
+flat_top_triadist.Rmd:
+  path: dev/flat_top_triadist.Rmd
+  state: active
+  R:
+  - R/plot_top_triadist.R
+  - R/top_triadist.R
+  tests:
+  - tests/testthat/test-top_triadist.R
+  - tests/testthat/test-plot_top_triadist.R
+  vignettes: vignettes/top-triadists.Rmd
+  inflate:
+    flat_file: dev/flat_top_triadist.Rmd
+    vignette_name: Top Triadists
     open_vignette: true
     check: false
     document: true
