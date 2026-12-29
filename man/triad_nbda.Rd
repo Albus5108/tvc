@@ -19,6 +19,8 @@ triad_nbda(
 \arguments{
 \item{triads}{a tibble triads}
 
+\item{songs}{a tibble of songs}
+
 \item{song_credits}{a tibble of song credits}
 
 \item{triadists}{a tibble of triadists as returned by \code{\link{filter_triadist}}}
@@ -30,6 +32,8 @@ triad_nbda(
 \item{year_range}{a vector of integers of length 2 giving the year span of the analysis}
 
 \item{subdiv}{an double giving the subdivision of each year, default to 12.}
+
+\item{min_tvc_songs_triadist}{an integer giving the minimum number of songs including TVC for an artist to be considered a triadist}
 }
 \value{
 \code{triad_nbda} returns a list of plots

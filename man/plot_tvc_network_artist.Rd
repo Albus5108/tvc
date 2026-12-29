@@ -8,7 +8,8 @@ plot_tvc_network_artist(
   song_credits,
   triads,
   timeline = TRUE,
-  year_range = NULL
+  year_range = NULL,
+  min_tvc_songs_triadist = 5L
 )
 }
 \arguments{
@@ -19,6 +20,8 @@ plot_tvc_network_artist(
 \item{timeline}{a boolean specifying if the network should be plot on a timeline}
 
 \item{year_range}{a numeric vector of length 2}
+
+\item{min_tvc_songs_triadist}{an integer giving the minimum number of songs including TVC for an artist to be considered a triadist}
 }
 \value{
 \code{plot_tvc_network} returns a network plot

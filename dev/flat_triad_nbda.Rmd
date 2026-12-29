@@ -29,12 +29,14 @@ pkgload::load_all(export_all = FALSE)
 #' triad_nbda
 #'
 #' @param triads a tibble triads
+#' @param songs a tibble of songs
 #' @param song_credits a tibble of song credits
 #' @param triadists a tibble of triadists as returned by \code{\link{filter_triadist}}
 #' @param floating_songs a tibble of songs without a match in song_credits
 #' @param missing_song_credits a tibble of songs not registered or without a match in Spotify playlists
 #' @param year_range a vector of integers of length 2 giving the year span of the analysis
 #' @param subdiv an double giving the subdivision of each year, default to 12.
+#' @param min_tvc_songs_triadist an integer giving the minimum number of songs including TVC for an artist to be considered a triadist
 #'
 #' @return \code{triad_nbda} returns a list of plots
 #' @details

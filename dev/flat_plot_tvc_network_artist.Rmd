@@ -269,12 +269,19 @@ test_that("build_network_artist works", {
 #' @param triads a tibblespecifying the instrument that played the triad
 #' @param timeline a boolean specifying if the network should be plot on a timeline
 #' @param year_range a numeric vector of length 2
+#' @param min_tvc_songs_triadist an integer giving the minimum number of songs including TVC for an artist to be considered a triadist
 #'
 #' @return \code{plot_tvc_network} returns a network plot
 #' @export
 #'
 #' @examples
-plot_tvc_network_artist <- function(song_credits, triads, timeline = TRUE, year_range = NULL) {
+plot_tvc_network_artist <- function(
+    song_credits,
+    triads,
+    timeline = TRUE,
+    year_range = NULL,
+    min_tvc_songs_triadist = 5L
+) {
   
   ltmp <- build_network_artist(song_credits = song_credits, triads = triads)
   data <- ltmp[["data"]]
@@ -570,13 +577,25 @@ plot_tvc_network_artist <- function(song_credits, triads, timeline = TRUE, year_
   }
   
   set.seed(3212019)
-  pggnetwork <- ggplot2::ggplot(
-    filtered_network_data2,
-    #can pass layout parameter
-    ggplot2::aes(x, y, xend = xend, yend = yend)
-  ) + #mapping for edges
-    ggnetwork::geom_edges(ggplot2::aes(#linetype = as.factor(Admin),
-      color = Group),
+  pggnetwork <- filtered_network_data2 |>
+    ## Labels
+    dplyr::group_by(Year_First_Artist) |>
+    dplyr::mutate(
+      label = dplyr::if_else(size > min_tvc_songs_triadist | dplyr::n() <= 5L, name, ""),
+      label = gsub(" ?\\([0-9]+\\)", "", label),
+      label = insert_line_breaks_adaptive(label),
+      label = gsub(" - ?", ", ", label),
+      label = gsub("\n, ", "\n", label)
+    ) |>
+    dplyr::ungroup() |>
+    ggplot2::ggplot() +
+    ggplot2::aes(x, y, xend = xend, yend = yend) +
+    #mapping for edges
+    ggnetwork::geom_edges(
+      ggplot2::aes(
+        #linetype = as.factor(Admin),
+        color = Group
+      ),
       #arrow = arrow(length = unit(6, "pt"), type = "closed") #if directed
       # color = "grey50",
       data = function(x) { x[ x$Group %in% mainGroups, ]},
@@ -593,13 +612,11 @@ plot_tvc_network_artist <- function(song_credits, triads, timeline = TRUE, year_
     ggplot2::guides(alpha = "none") +
     ggnetwork::geom_nodetext(
       ggplot2::aes(
-        label = gsub("\n, ", "\n",
-                     gsub(" - ?", ", ", 
-                          insert_line_breaks_adaptive(gsub(" ?\\([0-9]+\\)", "", name))
-                     )
-        )
+        label = label
       ), # 1st occurence only
-      size = 2.5, nudge_y = .02)+ # *.25
+      size = 2.5,
+      nudge_y = .02
+    ) + # *.25
     # scale_color_brewer("Conference",
     #                    palette = "Paired") +
     ggplot2::scale_linetype_manual(values = c(2, 1)) +
